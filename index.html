@@ -45,6 +45,7 @@
         }
 
         * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
         html { -webkit-text-size-adjust: 100%; }
 
         body {
@@ -176,15 +177,39 @@
         .dialog-head h3 { margin: 0; font-size: 18px; font-weight: 700; }
         .dialog-head .btn-icon { background: transparent; border-color: transparent; color: var(--text-2); }
         .dialog-head .btn-icon:hover { background: var(--surface); color: var(--text); }
+        .dialog-head-actions { display: flex; align-items: center; gap: 4px; }
+        .btn-clear { height: 32px; padding: 0 10px; gap: 6px; background: transparent; border-color: transparent; color: var(--text-3); font-size: 13px; }
+        .btn-clear svg.i { width: 15px; height: 15px; }
+        .btn.btn-clear:hover:not(:disabled) { background: var(--danger-bg); border-color: transparent; color: var(--danger); }
 
-        #cartList { flex: 1; margin: 0; padding: 0; list-style: none; overflow-y: auto; }
-        .cart-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-        .cart-item-main { flex: 1; min-width: 0; }
+        /* Подтверждение «Очистить корзину» */
+        .cart-confirm { margin: 2px 0 10px; padding: 12px 14px; background: var(--danger-bg); border: 1px solid #6b2f2f; border-radius: 10px; }
+        .cart-confirm p { margin: 0 0 10px; color: var(--text); font-size: 14px; font-weight: 600; }
+        .cart-confirm-actions { display: flex; gap: 8px; }
+        .cart-confirm-actions .btn { flex: 1; height: 38px; }
+        .btn.btn-danger { background: var(--danger); border-color: var(--danger); color: #240d0d; }
+        .btn.btn-danger:hover:not(:disabled) { background: #ee8c8c; border-color: #ee8c8c; }
+
+        #cartList { flex: 1; margin: 0 -8px; padding: 0; list-style: none; overflow-y: auto; }
+        .cart-item { padding: 3px 0; border-bottom: 1px solid var(--line); }
+        .cart-row { display: flex; align-items: center; gap: 4px; padding-right: 8px; }
+        .cart-item-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background 0.15s; }
+        .cart-item-main:hover { background: var(--surface); }
+        .cart-item-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
         .cart-item-id { font: 500 13px var(--font-mono); color: var(--text); }
         .cart-item-sub { color: var(--text-3); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .cart-item.open .cart-item-sub { white-space: normal; overflow-wrap: anywhere; }
         .cart-item-price { color: var(--gold); font-weight: 700; white-space: nowrap; }
+        .cart-item-chevron { width: 16px; height: 16px; color: var(--text-3); transition: transform 0.15s; }
+        .cart-item.open .cart-item-chevron { transform: rotate(180deg); }
         .cart-item .btn-icon { width: 32px; height: 32px; background: transparent; border-color: transparent; color: var(--text-3); }
         .cart-item .btn-icon:hover { background: var(--danger-bg); color: var(--danger); }
+        .cart-details { display: flex; flex-direction: column; gap: 12px; margin: 2px 8px 8px; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+        .cart-details .card-info { font-size: 13.5px; }
+        .cart-details-actions { display: flex; gap: 8px; }
+        .cart-details-actions .btn { flex: 1; height: 34px; padding: 0 10px; background: var(--surface-2); font-size: 13px; }
+        .cart-details-actions .btn svg.i { width: 16px; height: 16px; }
+        .cart-details-missing { margin: 0; color: var(--text-3); font-size: 13px; }
         .cart-empty { padding: 28px 0; text-align: center; color: var(--text-3); }
 
         .cart-total { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 0 4px; color: var(--text-2); }
@@ -221,6 +246,7 @@
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 </svg>
 
 <div class="container">
@@ -303,7 +329,17 @@
     <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="cartTitle">
         <div class="dialog-head">
             <h3 id="cartTitle">Корзина</h3>
-            <button class="btn btn-icon" onclick="closeCart()" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button>
+            <div class="dialog-head-actions">
+                <button class="btn btn-clear" id="clearCartBtn" onclick="askClearCart()" hidden><svg class="i"><use href="#i-trash"/></svg>Очистить</button>
+                <button class="btn btn-icon" onclick="closeCart()" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button>
+            </div>
+        </div>
+        <div id="cartConfirm" class="cart-confirm" role="alertdialog" aria-labelledby="cartConfirmText" hidden>
+            <p id="cartConfirmText">Убрать из корзины все аккаунты?</p>
+            <div class="cart-confirm-actions">
+                <button class="btn" id="cartConfirmCancel" onclick="hideClearConfirm()">Отмена</button>
+                <button class="btn btn-danger" onclick="clearCart()">Да, убрать все</button>
+            </div>
         </div>
         <ul id="cartList"></ul>
         <div id="cartTotalContainer" class="cart-total" style="display: none;">
@@ -329,6 +365,7 @@
     let allData = [];
     let randomOrder = new WeakMap();
     let cart = [];
+    let cartOpenIds = new Set(); // аккаунты, раскрытые в корзине
     let lastAddClick = { id: null, time: 0 }; // защита от случайного двойного клика по «Купить»
     let currentPage = 1;
     let currentGame = 'poe1';
@@ -342,7 +379,11 @@
         loadData();
     };
 
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCart(); });
+    document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        if (!document.getElementById('cartConfirm').hidden) hideClearConfirm();
+        else closeCart();
+    });
 
     const icon = (name) => `<svg class="i"><use href="#i-${name}"/></svg>`;
 
@@ -467,6 +508,27 @@
         return !isNaN(n) && n > 0 ? n : 0;
     }
 
+    // Строки «Паки / Монеты / Год регистрации / Последний запуск» — в карточке и в корзине
+    function infoRowsHtml(item) {
+        let amount = v => { let s = String(v ?? '').trim(); return s === '' ? '?' : s; };
+        return `
+            <div class="info-row"><span>Паки:</span><span class="v gold">${escapeHtml(amount(item.packs))}</span></div>
+            <div class="info-row"><span>Монеты:</span><span class="v gold">${escapeHtml(amount(item.coins))}</span></div>
+            <div class="info-row"><span>Год регистрации:</span><span class="v">${escapeHtml(formatRegYear(item.year) || '—')}</span></div>
+            <div class="info-row"><span>Последний запуск:</span><span class="v">${escapeHtml(formatLastLaunch(item.lastLaunch) || '—')}</span></div>`;
+    }
+
+    function shotsButtonHtml(item) {
+        let shots = httpUrl(item.screenshots);
+        return shots
+            ? `<a class="btn" href="${escapeHtml(shots)}" target="_blank" rel="noopener">${icon('image')}Скрины</a>`
+            : `<button class="btn" disabled>${icon('image')}Нет скринов</button>`;
+    }
+
+    function copyId(id) {
+        navigator.clipboard.writeText(id).then(() => showToast(`ID #${id} скопирован`));
+    }
+
     // ---------- Загрузка ----------
     function loadData() {
         let loadingBox = document.getElementById('loading');
@@ -548,25 +610,43 @@
         document.getElementById('copyCartBtn').disabled = empty;
         document.getElementById('telegramBtn').disabled = empty;
         document.getElementById('cartHint').style.display = empty ? 'none' : 'block';
+        document.getElementById('clearCartBtn').hidden = empty;
 
         if (empty) {
+            hideClearConfirm();
             list.innerHTML = '<li class="cart-empty">Корзина пуста</li>';
             totalContainer.style.display = 'none';
             return;
         }
 
-        list.innerHTML = cart.map(id => {
+        list.innerHTML = cart.map((id, n) => {
             let item = findItem(id);
             let price = item && String(item.price ?? '').trim() !== '' ? `${item.price} $` : '—';
             let sub = item && item.character ? item.character : '';
+            let open = cartOpenIds.has(id);
+            let details = item
+                ? `<div class="card-info">${infoRowsHtml(item)}</div>
+                   <div class="cart-details-actions">
+                       ${shotsButtonHtml(item)}
+                       <button class="btn" data-copy-id="${escapeHtml(id)}">${icon('copy')}Скопировать ID</button>
+                   </div>`
+                : `<p class="cart-details-missing">${allData.length
+                    ? 'Этого аккаунта сейчас нет в списке — возможно, его уже купили.'
+                    : 'Список ещё загружается…'}</p>`;
             return `
-                <li class="cart-item">
-                    <div class="cart-item-main">
-                        <div class="cart-item-id">#${escapeHtml(id)}</div>
-                        ${sub ? `<div class="cart-item-sub">${escapeHtml(sub)}</div>` : ''}
+                <li class="cart-item${open ? ' open' : ''}">
+                    <div class="cart-row">
+                        <button class="cart-item-main" data-toggle-id="${escapeHtml(id)}" aria-expanded="${open}" aria-controls="cartDetails${n}" title="Подробнее об аккаунте">
+                            <span class="cart-item-text">
+                                <span class="cart-item-id">#${escapeHtml(id)}</span>
+                                ${sub ? `<span class="cart-item-sub">${escapeHtml(sub)}</span>` : ''}
+                            </span>
+                            <span class="cart-item-price">${escapeHtml(price)}</span>
+                            <svg class="i cart-item-chevron"><use href="#i-chevron"/></svg>
+                        </button>
+                        <button class="btn btn-icon" data-del-id="${escapeHtml(id)}" title="Убрать из корзины" aria-label="Убрать из корзины">${icon('trash')}</button>
                     </div>
-                    <span class="cart-item-price">${escapeHtml(price)}</span>
-                    <button class="btn btn-icon" data-del-id="${escapeHtml(id)}" title="Убрать из корзины" aria-label="Убрать из корзины">${icon('trash')}</button>
+                    <div class="cart-details" id="cartDetails${n}"${open ? '' : ' hidden'}>${details}</div>
                 </li>`;
         }).join('');
 
@@ -577,14 +657,60 @@
         list.querySelectorAll('[data-del-id]').forEach(btn => {
             btn.addEventListener('click', function() { removeFromCart(this.getAttribute('data-del-id')); });
         });
+        list.querySelectorAll('[data-toggle-id]').forEach(btn => {
+            btn.addEventListener('click', function() { toggleCartItem(this); });
+        });
+        list.querySelectorAll('[data-copy-id]').forEach(btn => {
+            btn.addEventListener('click', function() { copyId(this.getAttribute('data-copy-id')); });
+        });
+    }
+
+    // Щелчок по аккаунту в корзине раскрывает подробности о нём
+    function toggleCartItem(btn) {
+        let id = btn.getAttribute('data-toggle-id');
+        let li = btn.closest('.cart-item');
+        let open = !li.classList.contains('open');
+        li.classList.toggle('open', open);
+        btn.setAttribute('aria-expanded', open);
+        li.querySelector('.cart-details').hidden = !open;
+        if (open) cartOpenIds.add(id); else cartOpenIds.delete(id);
+    }
+
+    // «Очистить» сначала спрашивает подтверждение
+    function askClearCart() {
+        if (cart.length === 0) return;
+        let n = cart.length;
+        document.getElementById('cartConfirmText').textContent =
+            `Убрать из корзины ${n === 1 ? '' : 'все '}${n} ${plural(n, 'аккаунт', 'аккаунта', 'аккаунтов')}?`;
+        document.getElementById('cartConfirm').hidden = false;
+        document.getElementById('cartConfirmCancel').focus();
+    }
+
+    function hideClearConfirm() {
+        document.getElementById('cartConfirm').hidden = true;
+    }
+
+    function clearCart() {
+        let n = cart.length;
+        cart = [];
+        cartOpenIds.clear();
+        saveCartToStorage();
+        refreshCartUI();
+        filterData();
+        hideClearConfirm();
+        renderCart();
+        if (n > 0) showToast('Корзина очищена');
     }
 
     function openCart() {
+        cartOpenIds.clear();
+        hideClearConfirm();
         renderCart();
         document.getElementById('cartModal').classList.add('open');
     }
 
     function closeCart() {
+        hideClearConfirm();
         document.getElementById('cartModal').classList.remove('open');
     }
 
@@ -719,11 +845,6 @@
             let stringId = String(item.id);
             let isInCart = cart.includes(stringId);
 
-            let regYear = formatRegYear(item.year) || '—';
-            let lastSeen = formatLastLaunch(item.lastLaunch) || '—';
-            let amount = v => { let s = String(v ?? '').trim(); return s === '' ? '?' : s; };
-            let shots = httpUrl(item.screenshots);
-
             let card = document.createElement('div');
             card.className = 'card';
             card.innerHTML = `
@@ -732,25 +853,16 @@
                     <span class="card-price">${escapeHtml(item.price)}<small> $</small></span>
                 </div>
                 <h3 class="card-title">${escapeHtml(item.character || 'Без описания')}</h3>
-                <div class="card-info">
-                    <div class="info-row"><span>Паки:</span><span class="v gold">${escapeHtml(amount(item.packs))}</span></div>
-                    <div class="info-row"><span>Монеты:</span><span class="v gold">${escapeHtml(amount(item.coins))}</span></div>
-                    <div class="info-row"><span>Год регистрации:</span><span class="v">${escapeHtml(regYear)}</span></div>
-                    <div class="info-row"><span>Последний запуск:</span><span class="v">${escapeHtml(lastSeen)}</span></div>
-                </div>
+                <div class="card-info">${infoRowsHtml(item)}</div>
                 <div class="card-actions">
                     <button class="btn-buy buy-btn${isInCart ? ' in-cart' : ''}" data-id="${escapeHtml(stringId)}"${isInCart ? ' title="Убрать из корзины"' : ''}>
                         ${isInCart ? '<span class="in-cart-label">В корзине</span><span class="remove-label">Убрать из корзины</span>' : 'Купить'}
                     </button>
-                    ${shots
-                        ? `<a class="btn" href="${escapeHtml(shots)}" target="_blank" rel="noopener">${icon('image')}Скрины</a>`
-                        : `<button class="btn" disabled>${icon('image')}Нет скринов</button>`}
+                    ${shotsButtonHtml(item)}
                 </div>
             `;
 
-            card.querySelector('.card-id').addEventListener('click', function() {
-                navigator.clipboard.writeText(stringId).then(() => showToast(`ID #${stringId} скопирован`));
-            });
+            card.querySelector('.card-id').addEventListener('click', () => copyId(stringId));
 
             // «Купить» кладёт в корзину, «В корзине» (при наведении «Убрать из корзины») убирает
             card.querySelector('.buy-btn').addEventListener('click', function() {
